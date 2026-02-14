@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Cờ Tỷ Phú Việt Nam</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="challenge-arena-bg">
+
+    <h1>🎲 Cờ Tỷ Phú - Vietnam Tycoon 🎲</h1>
+    
+    <div class="monopoly-container">
+        <!-- Bàn cờ sẽ được JS vẽ vào đây -->
+        <div id="board" class="monopoly-board">Loading...</div>
+        
+        <div style="margin-top: 20px;">
+            <button id="rollBtn" class="btn" style="font-size: 1.5rem;">🎲 Gieo Xúc Xắc</button>
+            <button onclick="window.location.href='dau-truong-thu-thach.html'" class="btn" style="background: #e74c3c;">🚪 Thoát</button>
+        </div>
+        
+        <div id="status-log" style="margin-top:20px; padding:10px; background:white; border-radius:10px; max-height:100px; overflow-y:scroll;">
+            Chào mừng đến với Cờ Tỷ Phú!
+        </div>
+    </div>
+
+    <!-- SỬA LỖI: Dùng CDN thay vì đường dẫn tương đối để đảm bảo thư viện luôn được tải -->
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="global-client.js"></script>
+    <script>
+        // Kiểm tra xem thư viện đã tải chưa để tránh lỗi màn hình trắng
+        let socket;
+        try {
+            socket = io();
+        } catch (e) {
+            console.error("Lỗi: Không thể tải thư viện Socket.IO", e);
+            document.getElementById('status-log').innerHTML += "<br><span style='color:red'>Lỗi kết nối: Không tìm thấy thư viện Socket.IO! Hãy kiểm tra kết nối mạng.</span>";
+        }
+
+        const boardEl = document.getElementById('board');
+        const logEl = document.getElementById('status-log');
+
+        if (socket) {
+            // 1. Tham gia phòng khi vào trang
+            socket.emit('joinMonopoly', { playerName: 'Người chơi' });
+
+            // 2. Nhận dữ liệu bàn cờ và vẽ
+            socket.on('initMonopolyBoard', (data) => {
+                renderBoard(data);
+            });
+
+            // 3. Xử lý gieo xúc xắc
+            document.getElementById('rollBtn').onclick = () => {
+                socket.emit('rollDice');
+            };
+
+            socket.on('diceRolled', (data) => {
+                logEl.innerHTML += `<br>🎲 Xúc xắc ra: ${data.rolls[0]} và ${data.rolls[1]} (Tổng: ${data.total})`;
+                logEl.scrollTop = logEl.scrollHeight;
+                // Logic di chuyển quân cờ sẽ thêm ở đây
+            });
+        }
+
+        // HÀM VẼ BÀN CỜ (QUAN TRỌNG)
+        function renderBoard(cells) {
+            boardEl.innerHTML = '';
+            
+            // Vẽ các ô từ dữ liệu server gửi về
+            cells.forEach((cell, index) => {
+                const div = document.createElement('div');
+                div.className = 'cell';
+                
+                let content = `<div class="name">${cell.name}</div>`;
+                if(cell.color) {
+                    content = `<div class="color-bar" style="background:${cell.color}"></div>` + content;
+                }
+                if(cell.price) {
+                    content += `<div class="price">$${cell.price}</div>`;
+                }
+                div.innerHTML = content;
+                boardEl.appendChild(div);
+            });
+            
+            // Cấu hình lại hiển thị để các ô không bị vỡ layout
+            boardEl.style.display = 'flex'; 
+            boardEl.style.flexWrap = 'wrap';
+        }
+    </script>
+</body>
+</html>
